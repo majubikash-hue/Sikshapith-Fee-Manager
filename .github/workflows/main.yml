@@ -1,3 +1,4 @@
+
 name: Build Sikshapith APK
 
 on:
@@ -11,6 +12,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Extract project ZIP
+        run: |
+          mkdir -p project
+          unzip -o Sikshapith_Fee_Manager_Phone_APK_Build.zip -d project
+          find project -maxdepth 4 -type f | head -100
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Build APK
         run: |
-          echo "Project files checked"
+          cd project
+          GRADLE_FILE=$(find . -name gradlew -type f | head -1)
+          if [ -n "$GRADLE_FILE" ]; then
+            cd "$(dirname "$GRADLE_FILE")"
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Android Gradle project not found in ZIP."
+            echo "Please upload a complete Android Studio project."
+            exit 1
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sikshapith-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
